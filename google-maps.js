@@ -1,7 +1,10 @@
 var supportedTypes = ["Map", "StreetViewPanorama"];
+var loadRequested = false;
 
 GoogleMaps = {
-  load: _.once(function (options) {
+  load: function (options, onError) {
+    if (loadRequested || GoogleMaps.loaded()) return;
+
     options = _.extend({ v: "3.59" }, options);
     var params = _.map(options, function (value, key) {
       return key + "=" + value;
@@ -14,8 +17,17 @@ GoogleMaps = {
       params +
       "&loading=async&callback=GoogleMaps.initialize";
 
+    script.onerror = function () {
+      script.remove();
+      loadRequested = false;
+      if (typeof onError === "function") {
+        onError(new Error("Google Maps script could not be loaded"));
+      }
+    };
+
     document.body.appendChild(script);
-  }),
+    loadRequested = true;
+  },
   utilityLibraries: [],
   loadUtilityLibrary: function (path) {
     this.utilityLibraries.push(path);
